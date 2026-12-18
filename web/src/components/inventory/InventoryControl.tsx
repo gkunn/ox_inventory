@@ -5,8 +5,10 @@ import { selectItemAmount, setItemAmount } from '../../store/inventory';
 import { DragSource } from '../../typings';
 import { onUse } from '../../dnd/onUse';
 import { onGive } from '../../dnd/onGive';
+import { onTrash } from '../../dnd/onTrash';
 import { fetchNui } from '../../utils/fetchNui';
 import { Locale } from '../../store/locale';
+import { Logo } from '../../store/logo';
 import UsefulControls from './UsefulControls';
 
 const formatAmount = (n: number) => (n > 0 ? n.toLocaleString('en-US') : '0');
@@ -33,6 +35,13 @@ const InventoryControl: React.FC = () => {
     accept: 'SLOT',
     drop: (source) => {
       source.inventory === 'player' && onGive(source.item);
+    },
+  }));
+
+  const [, trash] = useDrop<DragSource, void, any>(() => ({
+    accept: 'SLOT',
+    drop: (source) => {
+      source.inventory === 'player' && onTrash(source.item);
     },
   }));
 
@@ -63,6 +72,16 @@ const InventoryControl: React.FC = () => {
     }
   };
 
+  const setAmount = (amount: number) => {
+    const next = Math.max(0, Math.floor(amount));
+    setValue(formatAmount(next));
+    dispatch(setItemAmount(next));
+  };
+
+  useEffect(() => {
+    setValue(formatAmount(itemAmount));
+  }, [itemAmount]);
+
   useEffect(() => {
     if (!inputRef.current || cursorRef.current === null) return;
     let newPos = 0;
@@ -82,15 +101,36 @@ const InventoryControl: React.FC = () => {
       <UsefulControls infoVisible={infoVisible} setInfoVisible={setInfoVisible} />
       <div className="inventory-control">
         <div className="inventory-control-wrapper">
-          <input
-            className="inventory-control-input"
-            type="text"
-            ref={inputRef}
-            value={value}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            min={0}
-          />
+          {Logo && (
+            <div className="inventory-control-logo-wrapper">
+              <img className="inventory-control-logo" src={Logo} alt="logo" />
+            </div>
+          )}
+          <div className="inventory-control-input-wrapper">
+            <input
+              className="inventory-control-input"
+              type="text"
+              ref={inputRef}
+              value={value}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              min={0}
+            />
+            <div className="inventory-control-button-wrapper">
+              <button className="inventory-control-button" onClick={() => setAmount(0)}>
+                0
+              </button>
+              {[1, 10, 100].map((amount) => (
+                <button
+                  key={amount}
+                  className="inventory-control-button"
+                  onClick={() => setAmount(itemAmount + amount)}
+                >
+                  +{amount}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             className="inventory-control-button"
             ref={(el) => {
@@ -109,6 +149,14 @@ const InventoryControl: React.FC = () => {
           </button>
           <button className="inventory-control-button" onClick={() => fetchNui('exit')}>
             {Locale.ui_close || 'Close'}
+          </button>
+          <button
+            className="inventory-control-button"
+            ref={(el) => {
+              trash(el);
+            }}
+          >
+            {Locale.ui_trash || 'Trash'}
           </button>
         </div>
       </div>

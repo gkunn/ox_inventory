@@ -52,6 +52,9 @@ export const inventorySlice = createSlice({
     setItemAmount: (state, action: PayloadAction<number>) => {
       state.itemAmount = action.payload;
     },
+    setPlayerMoney: (state, action: PayloadAction<Record<string, number>>) => {
+      state.leftInventory.money = action.payload;
+    },
     setShiftPressed: (state, action: PayloadAction<boolean>) => {
       state.shiftPressed = action.payload;
     },
@@ -88,6 +91,7 @@ export const inventorySlice = createSlice({
 export const {
   setAdditionalMetadata,
   setItemAmount,
+  setPlayerMoney,
   setShiftPressed,
   setupInventory,
   swapSlots,

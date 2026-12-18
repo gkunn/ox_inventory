@@ -19,7 +19,8 @@ shared = {
     playerweight = GetConvarInt('inventory:weight', 30000),
     target = GetConvarBool('inventory:target', false),
     police = json.decode(GetConvar('inventory:police', '["police", "sheriff"]')),
-    networkdumpsters = GetConvarBool('inventory:networkdumpsters', false)
+    networkdumpsters = GetConvarBool('inventory:networkdumpsters', false),
+    money = json.decode(GetConvar('inventory:money', '["cash", "bank", "black_money"]'))
 }
 
 shared.dropslots = GetConvarInt('inventory:dropslots', shared.playerslots)
@@ -103,7 +104,8 @@ else
         disableweapons = GetConvarBool('inventory:disableweapons', false),
         disablesetupnotification = GetConvarBool('inventory:disablesetupnotification', false),
         enablestealcommand = GetConvarBool('inventory:enablestealcommand', true),
-        gloveboxseatrestriction = GetConvarInt('inventory:gloveboxseatrestriction', 0) == 1
+        gloveboxseatrestriction = GetConvarInt('inventory:gloveboxseatrestriction', 0) == 1,
+        logo = GetConvar('inventory:logo', '')
     }
 
     local ignoreweapons = table.create(0, (client.ignoreweapons and #client.ignoreweapons or 0) + 3)

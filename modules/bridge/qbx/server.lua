@@ -58,6 +58,7 @@ function server.setPlayerData(player)
         groups = groups,
         sex = player.charinfo.gender,
         dateofbirth = player.charinfo.birthdate,
+        money = player.money,
     }
 end
 
@@ -71,9 +72,9 @@ function server.syncInventory(inv)
     player.Functions.SetPlayerData('items', inv.items)
 
     for account, amount in pairs(accounts) do
-        local accountType = account == 'money' and 'cash' or account
-        if player.Functions.GetMoney(accountType) ~= amount then
-            player.Functions.SetMoney(accountType, amount, ('Sync %s with inventory'):format(accountType))
+        account = account == 'money' and 'cash' or account
+        if player.Functions.GetMoney(account) ~= amount then
+            player.Functions.SetMoney(account, amount, ('Sync %s with inventory'):format(account))
         end
     end
 end

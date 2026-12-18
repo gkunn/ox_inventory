@@ -27,6 +27,8 @@ RegisterNetEvent('esx:onPlayerLogout', client.onLogout)
 AddEventHandler('esx:setPlayerData', function(key, value)
 	if not PlayerData.loaded or GetInvokingResource() ~= 'es_extended' then return end
 
+	if key == 'accounts' then return end
+
 	if key == 'job' then
 		key = 'groups'
 		value = { [value.name] = value.grade }
@@ -34,6 +36,12 @@ AddEventHandler('esx:setPlayerData', function(key, value)
 
 	PlayerData[key] = value
 	OnPlayerData(key, value)
+end)
+
+RegisterNetEvent('esx:setAccountMoney', function(account)
+	PlayerData.money = PlayerData.money or {}
+	PlayerData.money[account.name] = account.money
+	SendNUIMessage({ action = 'onMoneyChange', data = PlayerData.money })
 end)
 
 local Weapon = require 'modules.weapon.client'

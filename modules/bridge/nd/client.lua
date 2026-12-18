@@ -37,11 +37,11 @@ function client.setPlayerStatus(values)
     local status = exports["ND_Status"]
 
     for name, value in pairs(values) do
-        local newValue = value
+
         if value > 100 or value < -100 then
-            newValue = value * 0.0001
+            value = value * 0.0001
         end
 
-        status:changeStatus(name, newValue)
+        status:changeStatus(name, value)
     end
 end

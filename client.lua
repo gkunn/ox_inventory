@@ -64,15 +64,12 @@ local function canOpenInventory()
     return true
 end
 
----Used to set player.state.canSteal on the local player, so other players can steal from them.
+---@param ped number
 ---@return boolean
-local function checkCanSteal()
-	local ped = client.player.handle
-
-	return PlayerData.dead
-	or IsPedCuffed(ped)
-	or IsPedFatallyInjured(ped)
+local function canOpenTarget(ped)
+	return IsPedFatallyInjured(ped)
 	or IsEntityPlayingAnim(ped, 'dead', 'dead_a', 3)
+	or IsPedCuffed(ped)
 	or IsEntityPlayingAnim(ped, 'mp_arresting', 'idle', 3)
 	or IsEntityPlayingAnim(ped, 'missminuteman_1ig_2', 'handsup_base', 3)
 	or IsEntityPlayingAnim(ped, 'missminuteman_1ig_2', 'handsup_enter', 3)
@@ -289,6 +286,7 @@ function client.openInventory(inv, data)
     currentInventory = right or defaultInventory
     left.items = PlayerData.inventory
     left.groups = PlayerData.groups
+    left.money = PlayerData.money
 
     SendNUIMessage({
         action = 'setupInventory',
@@ -347,6 +345,7 @@ RegisterNetEvent('ox_inventory:forceOpenInventory', function(left, right)
 	currentInventory.ignoreSecurityChecks = true
 	left.items = PlayerData.inventory
 	left.groups = PlayerData.groups
+	left.money = PlayerData.money
 
 	SendNUIMessage({
 		action = 'setupInventory',
@@ -1345,13 +1344,17 @@ RegisterNetEvent('ox_inventory:setPlayerInventory', function(currentDrops, inven
 		data = {
 			locale = uiLocales,
 			items = ItemData,
+			money = shared.money,
 			leftInventory = {
 				id = cache.playerId,
 				slots = shared.playerslots,
 				items = PlayerData.inventory,
 				maxWeight = shared.playerweight,
+				money = PlayerData.money,
 			},
-			imagepath = client.imagepath
+			imagepath = client.imagepath,
+			logo = client.logo,
+			slotBorders = lib.load('data.slotBorders') or {},
 		}
 	})
 
@@ -1370,7 +1373,7 @@ RegisterNetEvent('ox_inventory:setPlayerInventory', function(currentDrops, inven
 	TriggerEvent('ox_inventory:updateInventory', PlayerData.inventory)
 
 	client.interval = SetInterval(function()
-        local canSteal = checkCanSteal()
+        local canSteal = canOpenTarget(playerPed)
 
         if canSteal ~= client.player:get('canSteal') then
             client.player:setr('canSteal', canSteal)
@@ -1611,6 +1614,7 @@ RegisterNetEvent('ox_inventory:viewInventory', function(left, right)
     currentInventory.type = 'inspect'
 	left.items = PlayerData.inventory
 	left.groups = PlayerData.groups
+	left.money = PlayerData.money
 
 	SendNUIMessage({
 		action = 'setupInventory',
@@ -1623,6 +1627,33 @@ end)
 
 RegisterNUICallback('uiLoaded', function(_, cb)
 	client.uiLoaded = true
+	cb(1)
+end)
+
+-- Trash (discard with confirmation)
+RegisterNetEvent('inventory:client:confirmTrashDialog', function(slot, count, label)
+	local confirm = lib.alertDialog({
+		header = '確認',
+		content = ('%s を %d 個、本当に削除しますか？'):format(label, count),
+		centered = true,
+		cancel = true,
+	})
+
+	if confirm == 'confirm' then
+		TriggerServerEvent('inventory:server:trashItem', {
+			slot = slot,
+			count = count
+		})
+	else
+		lib.notify({ type = 'inform', description = '削除をキャンセルしました' })
+	end
+end)
+
+RegisterNUICallback('TrashItem', function(data, cb)
+	TriggerServerEvent('inventory:server:confirmTrashItem', {
+		slot = data.slot,
+		count = data.count
+	})
 	cb(1)
 end)
 

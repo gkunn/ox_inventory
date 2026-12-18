@@ -1,14 +1,17 @@
 import { onUse } from '../../dnd/onUse';
 import { onGive } from '../../dnd/onGive';
 import { onDrop } from '../../dnd/onDrop';
+import { onTrash } from '../../dnd/onTrash';
 import { Items } from '../../store/items';
 import { fetchNui } from '../../utils/fetchNui';
 import { Locale } from '../../store/locale';
 import { isSlotWithItem } from '../../helpers';
 import { setClipboard } from '../../utils/setClipboard';
 import { useAppSelector } from '../../store';
-import React from 'react';
+import React, { useState } from 'react';
 import { Menu, MenuItem } from '../utils/menu/Menu';
+import ItemDetailsModal from './ItemDetailsModal';
+import { SlotWithItem } from '../../typings';
 
 interface DataProps {
   action: string;
@@ -38,6 +41,7 @@ interface GroupedButtons extends Array<Group> {}
 const InventoryContext: React.FC = () => {
   const contextMenu = useAppSelector((state) => state.contextMenu);
   const item = contextMenu.item;
+  const [detailsVisible, setDetailsVisible] = useState(false);
 
   const handleClick = (data: DataProps) => {
     if (!item) return;
@@ -48,6 +52,9 @@ const InventoryContext: React.FC = () => {
         break;
       case 'give':
         onGive({ name: item.name, slot: item.slot });
+        break;
+      case 'trash':
+        onTrash({ name: item.name, slot: item.slot });
         break;
       case 'drop':
         isSlotWithItem(item) && onDrop({ item: item, inventory: 'player' });
@@ -60,6 +67,9 @@ const InventoryContext: React.FC = () => {
         break;
       case 'copy':
         setClipboard(data.serial || '');
+        break;
+      case 'details':
+        setDetailsVisible(true);
         break;
       case 'custom':
         fetchNui('useButton', { id: (data?.id || 0) + 1, slot: item.slot });
@@ -91,10 +101,16 @@ const InventoryContext: React.FC = () => {
 
   return (
     <>
+      <ItemDetailsModal
+        visible={detailsVisible}
+        setVisible={setDetailsVisible}
+        item={item as SlotWithItem | undefined}
+      />
       <Menu>
         <MenuItem onClick={() => handleClick({ action: 'use' })} label={Locale.ui_use || 'Use'} />
         <MenuItem onClick={() => handleClick({ action: 'give' })} label={Locale.ui_give || 'Give'} />
         <MenuItem onClick={() => handleClick({ action: 'drop' })} label={Locale.ui_drop || 'Drop'} />
+        <MenuItem onClick={() => handleClick({ action: 'details' })} label={Locale.ui_details || 'Details'} />
         {item && item.metadata?.ammo > 0 && (
           <MenuItem onClick={() => handleClick({ action: 'removeAmmo' })} label={Locale.ui_remove_ammo} />
         )}

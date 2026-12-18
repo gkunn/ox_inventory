@@ -2,7 +2,10 @@ import InventoryComponent from './components/inventory';
 import useNuiEvent from './hooks/useNuiEvent';
 import { Items } from './store/items';
 import { Locale } from './store/locale';
+import { Money } from './store/money';
 import { setImagePath } from './store/imagepath';
+import { setLogo } from './store/logo';
+import { setSlotBorders } from './store/slotBorders';
 import { setupInventory } from './store/inventory';
 import { Inventory } from './typings';
 import { useAppDispatch } from './store';
@@ -96,11 +99,20 @@ const App: React.FC = () => {
     items: typeof Items;
     leftInventory: Inventory;
     imagepath: string;
-  }>('init', ({ locale, items, leftInventory, imagepath }) => {
+    money?: string[];
+    logo?: string;
+    slotBorders?: Record<string, string>;
+  }>('init', ({ locale, items, leftInventory, imagepath, money, logo, slotBorders }) => {
     for (const name in locale) Locale[name] = locale[name];
     for (const name in items) Items[name] = items[name];
+    if (money) {
+      Money.length = 0;
+      for (const name of money) Money.push(name);
+    }
 
     setImagePath(imagepath);
+    setLogo(logo || '');
+    setSlotBorders(slotBorders);
     dispatch(setupInventory({ leftInventory }));
   });
 

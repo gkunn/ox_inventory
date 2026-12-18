@@ -782,3 +782,78 @@ lib.registerHook('ox_lib:setPlayerState', nil, {
 lib.registerHook('ox_lib:setPlayerState', nil, {
     key = 'canSteal'
 })
+
+-- Trash confirmation / protected items
+local protectedTrashItems = json.decode(GetConvar('inventory:protectedTrashItems', '[]'))
+
+local function isProtectedItem(item)
+	if not item or not item.name then return false end
+
+	for i = 1, #protectedTrashItems do
+		if item.name == protectedTrashItems[i] then
+			return true
+		end
+	end
+
+	if item.label and string.find(item.label, '%[違法%]') then
+		return true
+	end
+
+	if string.match(item.name:upper(), '^WEAPON_') then
+		return true
+	end
+
+	if string.find(item.name:lower(), 'ammo') then
+		return true
+	end
+
+	return false
+end
+
+RegisterNetEvent('inventory:server:confirmTrashItem', function(data)
+	local src = source
+	local slot = data.slot
+	local count = tonumber(data.count) or 0
+	local item = Inventory.GetSlot(src, slot)
+
+	if not item then
+		return lib.notify(src, { type = 'error', description = ('スロット %s にアイテムがありません'):format(slot) })
+	end
+
+	if isProtectedItem(item) then
+		return lib.notify(src, { type = 'error', description = ('このアイテムは捨てられません: %s'):format(item.label) })
+	end
+
+	if count <= 0 then
+		count = item.count
+	end
+
+	TriggerClientEvent('inventory:client:confirmTrashDialog', src, slot, count, item.label)
+end)
+
+RegisterNetEvent('inventory:server:trashItem', function(data)
+	local src = source
+	local slot = data.slot
+	local count = tonumber(data.count) or 0
+	local item = Inventory.GetSlot(src, slot)
+
+	if not item then
+		return lib.notify(src, { type = 'error', description = ('スロット %s にアイテムがありません'):format(slot) })
+	end
+
+	if isProtectedItem(item) then
+		return lib.notify(src, { type = 'error', description = ('このアイテムは捨てられません: %s'):format(item.label) })
+	end
+
+	if count <= 0 then
+		count = item.count
+	end
+
+	local success = Inventory.RemoveItem(src, item.name, count, item.metadata, slot)
+
+	if success then
+		lib.notify(src, { type = 'success', description = ('%s を %d 個削除しました'):format(item.label, count) })
+	else
+		lib.notify(src, { type = 'error', description = ('削除失敗: %s %d個 (slot: %d)'):format(item.label, count, slot) })
+	end
+end)

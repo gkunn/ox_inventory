@@ -6,6 +6,7 @@ import WeightBar from '../utils/WeightBar';
 import { onDrop } from '../../dnd/onDrop';
 import { onBuy } from '../../dnd/onBuy';
 import { Items } from '../../store/items';
+import { SlotBorders } from '../../store/slotBorders';
 import { canCraftItem, canPurchaseItem, getItemUrl, isSlotWithItem } from '../../helpers';
 import { onUse } from '../../dnd/onUse';
 import { Locale } from '../../store/locale';
@@ -49,7 +50,7 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
                 name: item.name,
                 slot: item.slot,
               },
-              image: item?.name && `url(${getItemUrl(item)})`,
+              image: item?.name && `url(${getItemUrl(item) || 'none'}`,
             }
           : null,
       canDrag,
@@ -121,6 +122,7 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
   };
 
   const refs = useMergeRefs([connectRef, ref]);
+  const borderColor = item?.name ? SlotBorders[item.name] : undefined;
 
   return (
     <div
@@ -134,8 +136,8 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
             ? 'brightness(80%) grayscale(100%)'
             : undefined,
         opacity: isDragging ? 0.4 : 1.0,
-        backgroundImage: item?.name ? `url(${getItemUrl(item as SlotWithItem)})` : 'none',
-        border: isOver ? '1px dashed rgba(255,255,255,0.4)' : '',
+        backgroundImage: `url(${item?.name ? getItemUrl(item as SlotWithItem) : 'none'}`,
+        border: isOver ? '1px dashed rgba(255,255,255,0.4)' : borderColor ? `1px solid ${borderColor}` : '',
       }}
     >
       {isSlotWithItem(item) && (
@@ -184,7 +186,7 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
                 {item?.currency !== 'money' && item.currency !== 'black_money' && item.price > 0 && item.currency ? (
                   <div className="item-slot-currency-wrapper">
                     <img
-                      src={getItemUrl(item.currency)}
+                      src={item.currency ? getItemUrl(item.currency) : 'none'}
                       alt="item-image"
                       style={{
                         imageRendering: '-webkit-optimize-contrast',
